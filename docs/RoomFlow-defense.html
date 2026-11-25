@@ -1,0 +1,152 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoomFlow · Защита проекта</title><style>
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+
+*{box-sizing:border-box}body{--stage-bg:#142e25;--slide-bg:#f3f3e7;color:#183c2e;font-family:Calibri,"Segoe UI",sans-serif}.slide{padding:82px 108px;transition:opacity .24s ease-out}header{display:flex;justify-content:space-between;color:#47644f;font-size:29px;font-weight:600}header span{font-weight:400;font-size:24px}.body{padding-top:72px}h1,h3,.num{font-family:Georgia,Cambria,serif}h1{font-size:84px;line-height:1.06;font-weight:400;letter-spacing:-2px;margin:0;max-width:1700px}.sub{font-size:38px;line-height:1.25;max-width:1440px;color:#47644f;margin:28px 0 64px}.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px}.path{grid-template-columns:repeat(4,minmax(0,1fr));gap:42px}.pairs{grid-template-columns:1fr 1fr;gap:90px}article{border-top:2px solid #9cae94;padding-top:32px}h3{font-size:50px;line-height:1.08;font-weight:400;margin:20px 0 24px}article p{font-size:35px;line-height:1.36;margin:0 0 26px}.path h3{font-size:44px}.num{display:block;font-size:126px;color:#34674a;font-weight:400}small{color:#376c50;font-size:38px}.cover{background:#e4e9d7}.cover h1{font-size:200px;letter-spacing:-9px;margin-top:130px}.cover .sub{max-width:940px;font-size:56px;line-height:1.13}.plan{position:absolute;right:170px;top:298px;width:450px;height:440px;border:4px solid #78927a;border-radius:34px;color:#47644f}.plan b{position:absolute;font-size:25px;bottom:28px;left:42px}.desk{position:absolute;left:110px;top:130px;width:222px;height:120px;border-radius:62px;background:#57795f}.plan i{position:absolute;width:65px;height:30px;border:3px solid #78927a;border-radius:20px;left:140px;top:86px}.plan i:nth-of-type(2){left:236px}.plan i:nth-of-type(3){top:265px}.plan i:nth-of-type(4){top:265px;left:236px}.deck-controls{display:flex;gap:6px;align-items:center;background:#193f30;border-radius:24px;padding:4px 10px;color:white}button{border:0;background:transparent;color:inherit;font:inherit;font-size:16px;padding:9px;cursor:pointer}button:focus-visible{outline:2px solid white}aside{position:absolute;bottom:112px;left:100px;right:100px;background:#193f30;color:white;font-size:31px;line-height:1.3;padding:32px;border-radius:14px;z-index:3}button:disabled{opacity:.4}@media(prefers-reduced-motion:reduce){.slide{transition:none}}@media print{aside,.deck-controls{display:none!important}}
+</style><main class="deck-viewport"><div class="deck-stage"><section class="slide active cover" aria-label="RoomFlow"><header>RoomFlow <span>01 / 08</span></header><div class="body"><h1>RoomFlow</h1><p class="sub">Как команда получает переговорную, когда другая встреча отменяется</p><div class="plan" aria-label="План переговорной, вид сверху"><div class="desk"></div><i></i><i></i><i></i><i></i><b>Переговорная</b></div></div><aside hidden>Начните с сценария: две команды выбирают одну переговорную, а освободившийся слот автоматически переходит следующему желающему.</aside></section>
+<section class="slide" aria-label="Что умеет RoomFlow"><header>RoomFlow <span>02 / 08</span></header><div class="body"><h1>Что умеет RoomFlow</h1><p class="sub">Одна система для сотрудника и администратора</p><div class="row metrics"><article><b class="num">41</b><h3>HTTP-маршрут</h3><p>Брони, комнаты, поля, очередь и отчёты</p></article><article><b class="num">2</b><h3>Роли</h3><p>Сотрудник и администратор</p></article><article><b class="num">12</b><h3>Недель в плане</h3><p>От каркаса до демонстрации</p></article></div></div><aside hidden>41 маршрут подсчитан по MapGet/MapPost/MapPatch/MapDelete в API, включая служебный health. Не называйте это количеством бизнес-операций.</aside></section>
+<section class="slide" aria-label="Путь запроса от React до Worker"><header>RoomFlow <span>03 / 08</span></header><div class="body"><h1>Путь запроса от React до Worker</h1><p class="sub">Вертикальные срезы держат сценарии рядом с их правилами</p><div class="row cards"><article><h3>React + API</h3><p>Календарь и формы в React. Ключевые операции API идут через MediatR.</p></article><article><h3>PostgreSQL + Redis</h3><p>Брони, аудит и outbox в PostgreSQL. Короткий кэш и сигналы в Redis.</p></article><article><h3>Worker + RabbitMQ</h3><p>Очередь, предложения, неявки и уведомления обрабатываются в фоне.</p></article></div></div><aside hidden>Ключевые команды и запросы проходят через MediatR. Простые административные CRUD-операции остаются в файлах вертикальных срезов, это сознательное ограничение реализации.</aside></section>
+<section class="slide" aria-label="Два запроса, один слот"><header>RoomFlow <span>04 / 08</span></header><div class="body"><h1>Два запроса, один слот</h1><p class="sub">Проверка API объясняет ошибку, PostgreSQL закрывает гонку</p><div class="row pairs"><article><h3>Перед записью</h3><p>API проверяет время, вместимость и занятость людей.</p><p>Брони, закрытия и предложения дают понятный HTTP 409.</p></article><article><h3>В момент записи</h3><p>Exclusion constraint запрещает пересечение активных броней.</p><p>При гонке один запрос получает PostgreSQL 23P01 и HTTP 409.</p></article></div></div><aside hidden>Покажите в коде no_overlapping_active_bookings. Проверка занятости участников выполняется приложением, а не отдельным ограничением БД.</aside></section>
+<section class="slide" aria-label="Как отмена доходит до листа ожидания"><header>RoomFlow <span>05 / 08</span></header><div class="body"><h1>Как отмена доходит до листа ожидания</h1><p class="sub">Outbox и inbox закрывают сбои между базой и очередью</p><div class="row path"><article><small>1</small><h3>Транзакция</h3><p>Бронь, аудит и outbox записываются вместе.</p></article><article><small>2</small><h3>Публикация</h3><p>Worker отправляет событие в durable-очередь RabbitMQ.</p></article><article><small>3</small><h3>Обработка</h3><p>Inbox защищает записи в базе от повторной доставки.</p></article><article><small>4</small><h3>Результат</h3><p>Уведомление, письмо и следующее предложение листа ожидания.</p></article></div></div><aside hidden>Отмена и запись outbox фиксируются вместе. Worker ждёт подтверждение RabbitMQ. Уведомление в базе защищает inbox. Письмо и сигнал браузеру отправляются после коммита и могут быть пропущены при сбое.</aside></section>
+<section class="slide" aria-label="Как найти комнату для команды"><header>RoomFlow <span>06 / 08</span></header><div class="body"><h1>Как найти комнату для команды</h1><p class="sub">Функции, которые удобно показывать живьём</p><div class="row cards"><article><h3>Подбор и серии</h3><p>Система учитывает занятость людей и показывает конфликты дат.</p></article><article><h3>Ожидание и check-in</h3><p>Предложение на 10 минут. Неявка освобождает комнату через 15 минут.</p></article><article><h3>Поля и план этажа</h3><p>Формы меняются без сборки. SignalR обновляет статусы комнат.</p></article></div></div><aside hidden>QR комнаты подписан сервером и требует входа организатора, но статический код не доказывает физическое присутствие.</aside></section>
+<section class="slide" aria-label="План на 12 недель"><header>RoomFlow <span>07 / 08</span></header><div class="body"><h1>План на 12 недель</h1><p class="sub">От запуска стенда до проверки полного сценария</p><div class="row path"><article><small>1–2</small><h3>Основа</h3><p>Compose, вход, модель данных и React-каркас.</p></article><article><small>3–6</small><h3>Бронирование</h3><p>Комнаты, календарь, подбор времени и серии.</p></article><article><small>7–10</small><h3>Автоматизация</h3><p>Кастомные поля, очередь, Worker и check-in.</p></article><article><small>11–12</small><h3>Сдача</h3><p>План этажа, отчёты, кэш и документация.</p></article></div></div><aside hidden>Это учебная карта разработки, а не утверждение о фактически затраченных часах.</aside></section>
+<section class="slide" aria-label="Что показать на защите"><header>RoomFlow <span>08 / 08</span></header><div class="body"><h1>Что показать на защите</h1><p class="sub">От свободного слота до подтверждения присутствия</p><div class="row pairs"><article><h3>Живой маршрут</h3><p>Анна бронирует комнату, Максим ждёт тот же слот.</p><p>После отмены Максим принимает предложение и делает check-in.</p></article><article><h3>Границы стенда</h3><p>Подбор видит встречи внутри RoomFlow.</p><p>QR привязан к комнате. Снимок кода можно переслать.</p></article></div></div><aside hidden>Если спросят про тесты: в репозитории их нет по требованию задания. Ручной сценарий описан в README.</aside></section></div></main><nav class="deck-controls" aria-label="Слайды"><button id="prev" aria-label="Назад">←</button><button id="notes" aria-pressed="false">Заметки</button><button id="next" aria-label="Дальше">→</button></nav><script>
+const stage=document.querySelector('.deck-stage'), slides=[...document.querySelectorAll('.slide')];
+let page=0, showNotes=false;
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate('+((innerWidth-k*1920)/2)+'px,'+((innerHeight-k*1080)/2)+'px) scale('+k+')'}
+function go(n){page=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>{s.classList.toggle('active',i===page);s.querySelector('aside').hidden=!showNotes||i!==page});prev.disabled=!page;next.disabled=page===slides.length-1;notes.setAttribute('aria-pressed',String(showNotes))}
+prev.onclick=()=>go(page-1);next.onclick=()=>go(page+1);notes.onclick=()=>{showNotes=!showNotes;go(page)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||(e.key===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();go(page+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(page-1)}if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);if(e.key.toLowerCase()==='n')notes.click()});addEventListener('resize',fit);fit();go(0)
+</script></html>

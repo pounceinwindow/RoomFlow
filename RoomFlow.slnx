@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/RoomFlow.Core/RoomFlow.Core.csproj" />
+  <Project Path="src/RoomFlow.Api/RoomFlow.Api.csproj" />
+  <Project Path="src/RoomFlow.Worker/RoomFlow.Worker.csproj" />
+</Solution>

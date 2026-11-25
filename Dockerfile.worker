@@ -1,0 +1,11 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY src/RoomFlow.Core/*.csproj src/RoomFlow.Core/
+COPY src/RoomFlow.Worker/*.csproj src/RoomFlow.Worker/
+RUN dotnet restore src/RoomFlow.Worker/RoomFlow.Worker.csproj
+COPY src/ src/
+RUN dotnet publish src/RoomFlow.Worker/RoomFlow.Worker.csproj -c Release -o /app
+FROM mcr.microsoft.com/dotnet/runtime:10.0
+WORKDIR /app
+COPY --from=build /app .
+ENTRYPOINT ["dotnet", "RoomFlow.Worker.dll"]

@@ -1,0 +1,244 @@
+{
+  "title": "RoomFlow: бронирование переговорных",
+  "subtitle": "Учебный проект на ASP.NET Core и React",
+  "deck_style": {
+    "style_preset": "forest-research",
+    "composition_grammar": "editorial-spread",
+    "style_seed": "roomflow-course-defense",
+    "font_pair": "editorial_serif_v1",
+    "visual_density": "medium",
+    "emoji_mode": "none",
+    "header_variant": "plain",
+    "footer_mode": "source-line",
+    "footer_page_numbers": true,
+    "readability_contract": {
+      "min_title_pt": 28,
+      "min_body_pt": 15,
+      "min_support_pt": 13,
+      "min_caption_pt": 9,
+      "min_footer_pt": 9,
+      "min_metadata_pt": 9,
+      "max_title_lines": 2
+    }
+  },
+  "slides": [
+    {
+      "type": "title",
+      "role": "title",
+      "variant": "title",
+      "slide_intent": "state",
+      "title": "RoomFlow",
+      "subtitle": "Как команда получает переговорную, когда другая встреча отменяется",
+      "kicker": "КУРСОВОЙ ПРОЕКТ · C# + REACT",
+      "notes": "Начните с сценария: две команды выбирают одну переговорную, а освободившийся слот автоматически переходит следующему желающему."
+    },
+    {
+      "type": "content",
+      "role": "evidence",
+      "variant": "stats",
+      "slide_intent": "state",
+      "title": "Что умеет RoomFlow",
+      "subtitle": "Одна система для сотрудника и администратора",
+      "facts": [
+        {
+          "value": "41",
+          "label": "HTTP-маршрут",
+          "detail": "Брони, комнаты, поля, очередь и отчёты"
+        },
+        {
+          "value": "2",
+          "label": "Роли",
+          "detail": "Сотрудник и администратор"
+        },
+        {
+          "value": "12",
+          "label": "Недель в плане",
+          "detail": "От каркаса до демонстрации"
+        }
+      ],
+      "bullets": [
+        "Обычная бронь, серия, подбор встречи, лист ожидания и check-in доступны в React."
+      ],
+      "sources": [
+        "RoomFlow: маршруты API, web/src/App.tsx, docs/course-plan.md"
+      ],
+      "notes": "41 маршрут подсчитан по MapGet/MapPost/MapPatch/MapDelete в API, включая служебный health. Не называйте это количеством бизнес-операций."
+    },
+    {
+      "type": "content",
+      "role": "evidence",
+      "variant": "cards-3",
+      "slide_intent": "cause",
+      "title": "Путь запроса от React до Worker",
+      "subtitle": "Вертикальные срезы держат сценарии рядом с их правилами",
+      "cards": [
+        {
+          "title": "React + API",
+          "body": "Календарь и формы в React. Ключевые операции API идут через MediatR."
+        },
+        {
+          "title": "PostgreSQL + Redis",
+          "body": "Брони, аудит и outbox в PostgreSQL. Короткий кэш и сигналы в Redis."
+        },
+        {
+          "title": "Worker + RabbitMQ",
+          "body": "Очередь, предложения, неявки и уведомления обрабатываются в фоне."
+        }
+      ],
+      "sources": [
+        "RoomFlow: Program.cs, Domain.cs, RoomFlowWorker.cs, docker-compose.yml"
+      ],
+      "notes": "Ключевые команды и запросы проходят через MediatR. Простые административные CRUD-операции остаются в файлах вертикальных срезов, это сознательное ограничение реализации."
+    },
+    {
+      "type": "content",
+      "role": "comparison",
+      "variant": "comparison-2col",
+      "slide_intent": "control",
+      "title": "Два запроса, один слот",
+      "subtitle": "Проверка API объясняет ошибку, PostgreSQL закрывает гонку",
+      "comparison_body_font_size": 16,
+      "left": {
+        "title": "Перед записью",
+        "body": [
+          "API проверяет время, вместимость и занятость людей.",
+          "Брони, закрытия и предложения дают понятный HTTP 409."
+        ]
+      },
+      "right": {
+        "title": "В момент записи",
+        "body": [
+          "Exclusion constraint запрещает пересечение активных броней.",
+          "При гонке один запрос получает PostgreSQL 23P01 и HTTP 409."
+        ]
+      },
+      "verdict": "Последнее слово за PostgreSQL.",
+      "sources": [
+        "RoomFlow: InitialSchema migration, Infrastructure.cs, Bookings.cs"
+      ],
+      "notes": "Покажите в коде no_overlapping_active_bookings. Проверка занятости участников выполняется приложением, а не отдельным ограничением БД."
+    },
+    {
+      "type": "content",
+      "role": "evidence",
+      "variant": "timeline",
+      "slide_intent": "control",
+      "title": "Как отмена доходит до листа ожидания",
+      "subtitle": "Outbox и inbox закрывают сбои между базой и очередью",
+      "milestones": [
+        {
+          "label": "1",
+          "title": "Транзакция",
+          "body": "Бронь, аудит и outbox записываются вместе."
+        },
+        {
+          "label": "2",
+          "title": "Публикация",
+          "body": "Worker отправляет событие в durable-очередь RabbitMQ."
+        },
+        {
+          "label": "3",
+          "title": "Обработка",
+          "body": "Inbox защищает записи в базе от повторной доставки."
+        },
+        {
+          "label": "4",
+          "title": "Результат",
+          "body": "Уведомление, письмо и следующее предложение листа ожидания."
+        }
+      ],
+      "sources": [
+        "RoomFlow: OutboxEvent/InboxEvent, RoomFlowWorker.cs"
+      ],
+      "notes": "Отмена и запись outbox фиксируются вместе. Worker ждёт подтверждение RabbitMQ. Уведомление в базе защищает inbox. Письмо и сигнал браузеру отправляются после коммита и могут быть пропущены при сбое."
+    },
+    {
+      "type": "content",
+      "role": "evidence",
+      "variant": "cards-3",
+      "slide_intent": "variance",
+      "title": "Как найти комнату для команды",
+      "subtitle": "Функции, которые удобно показывать живьём",
+      "cards": [
+        {
+          "title": "Подбор и серии",
+          "body": "Система учитывает занятость людей и показывает конфликты дат."
+        },
+        {
+          "title": "Ожидание и check-in",
+          "body": "Предложение на 10 минут. Неявка освобождает комнату через 15 минут."
+        },
+        {
+          "title": "Поля и план этажа",
+          "body": "Формы меняются без сборки. SignalR обновляет статусы комнат."
+        }
+      ],
+      "sources": [
+        "RoomFlow: Scheduling.cs, Bookings.cs, Waitlist.cs, Fields.cs, Extras.cs"
+      ],
+      "notes": "QR комнаты подписан сервером и требует входа организатора, но статический код не доказывает физическое присутствие."
+    },
+    {
+      "type": "content",
+      "role": "evidence",
+      "variant": "timeline",
+      "slide_intent": "follow-up",
+      "title": "План на 12 недель",
+      "subtitle": "От запуска стенда до проверки полного сценария",
+      "milestones": [
+        {
+          "label": "1–2",
+          "title": "Основа",
+          "body": "Compose, вход, модель данных и React-каркас."
+        },
+        {
+          "label": "3–6",
+          "title": "Бронирование",
+          "body": "Комнаты, календарь, подбор времени и серии."
+        },
+        {
+          "label": "7–10",
+          "title": "Автоматизация",
+          "body": "Кастомные поля, очередь, Worker и check-in."
+        },
+        {
+          "label": "11–12",
+          "title": "Сдача",
+          "body": "План этажа, отчёты, кэш и документация."
+        }
+      ],
+      "sources": [
+        "RoomFlow: docs/course-plan.md"
+      ],
+      "notes": "Это учебная карта разработки, а не утверждение о фактически затраченных часах."
+    },
+    {
+      "type": "content",
+      "role": "comparison",
+      "variant": "comparison-2col",
+      "slide_intent": "owner",
+      "title": "Что показать на защите",
+      "subtitle": "От свободного слота до подтверждения присутствия",
+      "comparison_body_font_size": 16,
+      "left": {
+        "title": "Живой маршрут",
+        "body": [
+          "Анна бронирует комнату, Максим ждёт тот же слот.",
+          "После отмены Максим принимает предложение и делает check-in."
+        ]
+      },
+      "right": {
+        "title": "Границы стенда",
+        "body": [
+          "Подбор видит встречи внутри RoomFlow.",
+          "QR привязан к комнате. Снимок кода можно переслать."
+        ]
+      },
+      "verdict": "Запуск и сценарий описаны в README.",
+      "sources": [
+        "RoomFlow: README.md, docs/architecture.md"
+      ],
+      "notes": "Если спросят про тесты: в репозитории их нет по требованию задания. Ручной сценарий описан в README."
+    }
+  ]
+}

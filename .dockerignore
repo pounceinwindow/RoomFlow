@@ -1,0 +1,10 @@
+**/bin
+**/obj
+web/node_modules
+web/dist
+.git
+.env
+.env.*
+*.log
+docs
+web

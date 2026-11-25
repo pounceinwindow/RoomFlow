@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+web/node_modules/
+web/dist/
+.env
+*.log
+*.tsbuildinfo
+.vs/
+.idea/
+.env.*
+!.env.example

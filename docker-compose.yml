@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: roomflow
+      POSTGRES_USER: roomflow
+      POSTGRES_PASSWORD: roomflow_dev
+    ports: ["127.0.0.1:${ROOMFLOW_POSTGRES_PORT:-5432}:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roomflow"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: roomflow
+      RABBITMQ_DEFAULT_PASS: roomflow_dev
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      ConnectionStrings__Database: Host=postgres;Database=roomflow;Username=roomflow;Password=roomflow_dev
+      Redis__Connection: redis:6379
+      Jwt__Key: RoomFlow-development-key-change-in-production-2026
+      Cors__Origin: http://localhost:5173
+    ports: ["127.0.0.1:${ROOMFLOW_API_PORT:-8080}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      ConnectionStrings__Database: Host=postgres;Database=roomflow;Username=roomflow;Password=roomflow_dev
+      Rabbit__Host: rabbitmq
+      Rabbit__User: roomflow
+      Rabbit__Password: roomflow_dev
+      Mail__Host: mailpit
+      Redis__Connection: redis:6379
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      redis: { condition: service_healthy }
+  web:
+    build: ./web
+    ports: ["${ROOMFLOW_WEB_BIND:-127.0.0.1}:5173:80"]
+    depends_on: [api]
+volumes:
+  pgdata:
