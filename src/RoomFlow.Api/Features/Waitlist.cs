@@ -17,9 +17,9 @@ public static class WaitlistFeatures
         {
             if (!DomainOps.ValidRange(r.StartUtc, r.EndUtc) || r.Capacity < 1 || string.IsNullOrWhiteSpace(r.Title)) return Results.BadRequest();
             if (r.RoomId is not null && !await db.Rooms.AnyAsync(x => x.Id == r.RoomId && x.IsActive)) return Results.NotFound();
-            var fieldError = await FieldValidation.Check(db, "booking", r.CustomValues);
+            var fieldSnapshot = await FieldValidation.Active(db, "booking").ToListAsync();
+            var fieldError = FieldValidation.Check(fieldSnapshot, r.CustomValues);
             if (fieldError is not null) return Results.BadRequest(new { error = fieldError });
-            var fieldSnapshot = await db.Fields.AsNoTracking().Where(x => x.Target == "booking" && x.IsActive).ToListAsync();
             var entry = new WaitEntry { UserId = user.UserId(), RoomId = r.RoomId, StartUtc = r.StartUtc,
                 EndUtc = r.EndUtc, Capacity = r.Capacity, Equipment = r.Equipment, Title = r.Title.Trim(),
                 CustomValuesJson = JsonSerializer.Serialize(r.CustomValues ?? []), FieldSnapshotJson = JsonSerializer.Serialize(fieldSnapshot) };
@@ -87,7 +87,7 @@ public static class WaitlistFeatures
             DomainOps.Audit(db, booking, user.UserId(), "created_from_waitlist");
             DomainOps.Event(db, "booking.created", new { booking.Id, booking.RoomId, booking.OrganizerId, booking.StartUtc, booking.EndUtc, booking.Title });
             try { await db.SaveChangesAsync(); await tx.CommitAsync(); }
-            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException pg && pg.SqlState == "23P01")
+            catch (DbUpdateException ex) when (DomainOps.IsBookingOverlap(ex))
             { await tx.RollbackAsync(); return Results.Conflict(new { error = "Слот уже занят" }); }
             await cache.Bump("availability"); await hub.Clients.All.SendAsync("calendarChanged", new { booking.RoomId });
             return Results.Created($"/api/bookings/{booking.Id}", new { booking.Id });

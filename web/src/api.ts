@@ -28,4 +28,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const post = <T>(path: string, body: unknown) => api<T>(path, { method: 'POST', body: JSON.stringify(body) })
 export const patch = <T>(path: string, body: unknown) => api<T>(path, { method: 'PATCH', body: JSON.stringify(body) })
 export const format = (iso: string) => new Date(iso).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
-export const toUtc = (local: string) => new Date(local).toISOString()
+export function toUtc(local: string, minutesLater = 0) {
+  const timestamp = new Date(local).getTime() + minutesLater * 60_000
+  return new Date(timestamp).toISOString()
+}

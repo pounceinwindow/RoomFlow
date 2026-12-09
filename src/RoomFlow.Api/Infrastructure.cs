@@ -143,19 +143,8 @@ public static class DomainOps
     public static void Event(AppDbContext db, string type, object payload) =>
         db.Outbox.Add(new OutboxEvent { Type = type, PayloadJson = JsonSerializer.Serialize(payload) });
 
-    public static async Task<IResult> SaveBooking(AppDbContext db, CacheService cache, CancellationToken ct)
-    {
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            await cache.Bump("availability");
-            return Results.Ok();
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException pg && pg.SqlState == "23P01")
-        {
-            return Results.Conflict(new { error = "Комната уже занята в это время" });
-        }
-    }
+    public static bool IsBookingOverlap(DbUpdateException error) =>
+        error.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.ExclusionViolation };
 }
 
 public static class Bootstrap

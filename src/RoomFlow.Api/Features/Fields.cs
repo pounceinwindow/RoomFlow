@@ -8,10 +8,12 @@ public record FieldRequest(string Target, string Key, string Label, string Type,
 
 public static class FieldValidation
 {
-    public static async Task<string?> Check(AppDbContext db, string target, Dictionary<string, JsonElement>? values)
+    public static IQueryable<FieldDefinition> Active(AppDbContext db, string target) =>
+        db.Fields.AsNoTracking().Where(field => field.Target == target && field.IsActive);
+
+    public static string? Check(IReadOnlyList<FieldDefinition> fields, Dictionary<string, JsonElement>? values)
     {
         values ??= [];
-        var fields = await db.Fields.Where(x => x.Target == target && x.IsActive).ToListAsync();
         foreach (var field in fields)
         {
             var visible = field.ConditionKey is null ||
@@ -51,7 +53,7 @@ public static class FieldFeatures
             var key = $"fields:{version}:{target}";
             var hit = await cache.Get<List<FieldDefinition>>(key);
             if (hit is not null) return hit;
-            var fields = await db.Fields.AsNoTracking().Where(x => x.Target == target && x.IsActive).OrderBy(x => x.Label).ToListAsync();
+            var fields = await FieldValidation.Active(db, target).OrderBy(x => x.Label).ToListAsync();
             await cache.Set(key, fields, TimeSpan.FromMinutes(5));
             return fields;
         });

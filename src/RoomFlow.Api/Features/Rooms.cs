@@ -69,7 +69,8 @@ public sealed class CreateRoomHandler(AppDbContext db, CacheService cache) : IRe
         try
         {
             var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json ?? "{}") ?? [];
-            return await FieldValidation.Check(db, "room", values);
+            var fields = await FieldValidation.Active(db, "room").ToListAsync();
+            return FieldValidation.Check(fields, values);
         }
         catch (JsonException) { return "Некорректный JSON кастомных полей"; }
     }

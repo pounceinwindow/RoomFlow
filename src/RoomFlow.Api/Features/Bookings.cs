@@ -24,9 +24,9 @@ public sealed class CreateBookingHandler(AppDbContext db, CacheService cache, IH
         var participantIds = r.ParticipantIds.Distinct().Where(x => x != command.ActorId).ToArray();
         if (participantIds.Length + 1 > room.Capacity) return Results.BadRequest(new { error = "Недостаточно мест для участников" });
         if (await db.Users.CountAsync(x => participantIds.Contains(x.Id), ct) != participantIds.Length) return Results.BadRequest(new { error = "Участник не найден" });
-        var fields = await FieldValidation.Check(db, "booking", r.CustomValues);
-        if (fields is not null) return Results.BadRequest(new { error = fields });
-        var fieldSnapshot = await db.Fields.AsNoTracking().Where(x => x.Target == "booking" && x.IsActive).ToListAsync(ct);
+        var fieldSnapshot = await FieldValidation.Active(db, "booking").ToListAsync(ct);
+        var fieldError = FieldValidation.Check(fieldSnapshot, r.CustomValues);
+        if (fieldError is not null) return Results.BadRequest(new { error = fieldError });
         if (!await DomainOps.Free(db, r.RoomId, r.StartUtc, r.EndUtc)) return Results.Conflict(new { error = "Комната занята" });
         if (!await DomainOps.ParticipantsFree(db, [command.ActorId, .. participantIds], r.StartUtc, r.EndUtc))
             return Results.Conflict(new { error = "Организатор или участник занят в это время" });
@@ -43,7 +43,7 @@ public sealed class CreateBookingHandler(AppDbContext db, CacheService cache, IH
         DomainOps.Audit(db, booking, command.ActorId, "created");
         DomainOps.Event(db, "booking.created", new { booking.Id, booking.RoomId, booking.OrganizerId, booking.StartUtc, booking.EndUtc, booking.Title });
         try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException pg && pg.SqlState == "23P01")
+        catch (DbUpdateException ex) when (DomainOps.IsBookingOverlap(ex))
         { return Results.Conflict(new { error = "Комната была занята другим пользователем" }); }
         await cache.Bump("availability");
         await hub.Clients.All.SendAsync("calendarChanged", new { booking.RoomId, booking.StartUtc, booking.EndUtc }, ct);
@@ -98,18 +98,18 @@ public static class BookingFeatures
         g.MapPost("/series", async (SeriesRequest r, ClaimsPrincipal user, AppDbContext db, CacheService cache) =>
         {
             if (!ValidSeries(r)) return Results.BadRequest(new { error = "Серия должна целиком помещаться в горизонт 90 дней" });
-            if (string.IsNullOrWhiteSpace(r.Booking.Title) || !await db.Rooms.AnyAsync(x => x.Id == r.Booking.RoomId && x.IsActive)) return Results.BadRequest(new { error = "Проверьте название и комнату" });
             var room = await db.Rooms.FindAsync(r.Booking.RoomId);
+            if (string.IsNullOrWhiteSpace(r.Booking.Title) || room is null || !room.IsActive)
+                return Results.BadRequest(new { error = "Проверьте название и комнату" });
             var participantIds = r.Booking.ParticipantIds.Distinct().Where(x => x != user.UserId()).ToArray();
-            if (participantIds.Length + 1 > room!.Capacity || await db.Users.CountAsync(x => participantIds.Contains(x.Id)) != participantIds.Length)
+            if (participantIds.Length + 1 > room.Capacity || await db.Users.CountAsync(x => participantIds.Contains(x.Id)) != participantIds.Length)
                 return Results.BadRequest(new { error = "Проверьте участников" });
-            var fieldError = await FieldValidation.Check(db, "booking", r.Booking.CustomValues);
+            var fieldSnapshot = await FieldValidation.Active(db, "booking").ToListAsync();
+            var fieldError = FieldValidation.Check(fieldSnapshot, r.Booking.CustomValues);
             if (fieldError is not null) return Results.BadRequest(new { error = fieldError });
             var preview = await SeriesPreview(r, user.UserId(), db);
-            if (preview.Count == 0) return Results.BadRequest();
             if (!r.SkipConflicts && preview.Any(x => !x.Available)) return Results.Conflict(new { dates = preview });
             if (preview.All(x => !x.Available)) return Results.Conflict(new { error = "В серии нет свободных дат", dates = preview });
-            var fieldSnapshot = await db.Fields.AsNoTracking().Where(x => x.Target == "booking" && x.IsActive).ToListAsync();
             var fieldSnapshotJson = JsonSerializer.Serialize(fieldSnapshot);
             var fieldSchemaVersion = fieldSnapshot.Select(x => x.Version).DefaultIfEmpty(0).Max();
             var seriesId = Guid.NewGuid();
@@ -125,7 +125,7 @@ public static class BookingFeatures
             }
             DomainOps.Event(db, "booking.series_created", new { seriesId, UserId = user.UserId(), Count = made.Count });
             try { await db.SaveChangesAsync(); }
-            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException pg && pg.SqlState == "23P01")
+            catch (DbUpdateException ex) when (DomainOps.IsBookingOverlap(ex))
             { return Results.Conflict(new { error = "Один из слотов был занят параллельно" }); }
             await cache.Bump("availability");
             return Results.Created($"/api/bookings/series/{seriesId}", new { seriesId, bookingIds = made, skipped = preview.Where(x => !x.Available) });
@@ -148,7 +148,7 @@ public static class BookingFeatures
     private static async Task<List<SeriesSlot>> SeriesPreview(SeriesRequest r, Guid organizerId, AppDbContext db)
     {
         var slots = new List<SeriesSlot>();
-        var attendees = r.Booking.ParticipantIds.Distinct().Append(organizerId).Distinct().ToArray();
+        var attendees = r.Booking.ParticipantIds.Append(organizerId).Distinct().ToArray();
         for (var i = 0; i < r.Occurrences; i++)
         {
             var start = r.Booking.StartUtc.AddDays(i * r.IntervalDays);

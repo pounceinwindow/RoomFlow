@@ -25,7 +25,7 @@ public sealed class MoveBookingHandler(AppDbContext db, CacheService cache, IHub
         DomainOps.Event(db, "booking.moved", new { booking.Id, booking.RoomId, booking.OrganizerId, booking.StartUtc, booking.EndUtc });
         DomainOps.Event(db, "slot.released", new { booking.RoomId, StartUtc = oldStart, EndUtc = oldEnd });
         try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException pg && pg.SqlState == "23P01")
+        catch (DbUpdateException ex) when (DomainOps.IsBookingOverlap(ex))
         { return Results.Conflict(new { error = "Комната была занята другим пользователем" }); }
         await cache.Bump("availability");
         await hub.Clients.All.SendAsync("calendarChanged", new { booking.RoomId }, ct);
