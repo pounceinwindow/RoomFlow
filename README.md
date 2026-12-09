@@ -10,7 +10,7 @@
 
 Браузерную презентацию можно скачать и открыть локально. Стрелки листают слайды, кнопка «Заметки» показывает текст для выступления.
 
-Нужен работающий Docker Engine. Из корня проекта:
+Для первой сборки нужен доступ к реестрам образов и пакетов. Запустите Docker Desktop или Docker Engine и выполните команду в корне проекта.
 
 ```bash
 docker compose up --build
@@ -21,7 +21,7 @@ docker compose up --build
 - RabbitMQ: http://localhost:15672 (`roomflow` / `roomflow_dev`)
 - Mailpit: http://localhost:8025
 
-Если порты уже заняты, задайте свободные в файле `.env` рядом с Compose, например `ROOMFLOW_POSTGRES_PORT=55432` и `ROOMFLOW_API_PORT=18080`. При таких значениях Swagger открывается по адресу http://localhost:18080/swagger. Веб-интерфейс по-прежнему доступен на порту 5173.
+Из Rider или другого клиента подключайтесь к PostgreSQL по адресу `localhost:55432`. Контейнеры обращаются к базе по адресу `postgres:5432`. Если нужны другие внешние порты, задайте `ROOMFLOW_POSTGRES_PORT` или `ROOMFLOW_API_PORT` в файле `.env` рядом с Compose.
 
 Для показа QR с телефона в доверенной сети задайте `ROOMFLOW_WEB_BIND` равным LAN-адресу компьютера, перезапустите `docker compose up -d web` и откройте интерфейс по этому адресу на порту 5173 перед печатью кода. По умолчанию все порты доступны только на самом компьютере.
 
@@ -29,7 +29,7 @@ docker compose up --build
 
 Демонстрационные пользователи: `anna`, `max`, `admin`. Пароль у всех `demo1234`. Это учётные записи только для локального показа. Перед развёртыванием за пределами учебного стенда необходимо заменить пароли, ключ JWT и настройки сетевого доступа.
 
-Для разработки без контейнеризации фронтенда: `cd web && npm ci && npm run dev`. API можно запускать `dotnet run --project src/RoomFlow.Api`, Worker — `dotnet run --project src/RoomFlow.Worker`; PostgreSQL, Redis и RabbitMQ при этом всё равно должны быть доступны на локальных портах из Compose.
+Для локальной разработки с базой из Compose укажите в окружении API и Worker `ConnectionStrings__Database=Host=localhost;Port=55432;Database=roomflow;Username=roomflow;Password=roomflow_dev`. API запускается через `dotnet run --project src/RoomFlow.Api --urls http://localhost:8080`, Worker через `dotnet run --project src/RoomFlow.Worker`. Для фронтенда выполните `npm ci` и `npm run dev` в каталоге `web`.
 
 ## Устройство
 

@@ -5,7 +5,7 @@ services:
       POSTGRES_DB: roomflow
       POSTGRES_USER: roomflow
       POSTGRES_PASSWORD: roomflow_dev
-    ports: ["127.0.0.1:${ROOMFLOW_POSTGRES_PORT:-5432}:5432"]
+    ports: ["127.0.0.1:${ROOMFLOW_POSTGRES_PORT:-55432}:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U roomflow"]
